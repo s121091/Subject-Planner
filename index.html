@@ -1,0 +1,3054 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PolyU 可視化互動排課助手</title>
+  <style>
+    :root {
+      /* Apple HIG Foundations: System Surfaces, Materials & Vibrancy (macOS Light) */
+      --bg: #f5f5f7;
+      --surface: #ffffff;
+      --surface-secondary: #f2f2f7;
+      --surface-tertiary: #e5e5ea;
+      --glass-bg: rgba(255, 255, 255, 0.86);
+
+      --separator: rgba(60, 60, 67, 0.12);
+      --separator-strong: rgba(60, 60, 67, 0.24);
+      --grid-line: rgba(60, 60, 67, 0.075);
+      --grid-half-line: rgba(60, 60, 67, 0.032);
+
+      --ink: #1d1d1f;
+      --ink-secondary: #6e6e73;
+      --ink-tertiary: #8e8e93;
+
+      --accent: #0071e3;
+      --accent-hover: #0077ed;
+
+      --danger: #ff3b30;
+      --danger-ink: #c41c13;
+      --danger-soft: rgba(255, 59, 48, 0.10);
+
+      --full-bg: #f2f2f7;
+      --full-ink: #8e8e93;
+
+      --radius-xl: 14px;
+      --radius-lg: 11px;
+      --radius-md: 8px;
+      --radius-sm: 6px;
+
+      --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.04), 0 6px 20px rgba(0, 0, 0, 0.035);
+      --shadow-focus: 0 6px 18px rgba(0, 0, 0, 0.12), 0 1px 4px rgba(0, 0, 0, 0.06);
+      --shadow-modal: 0 24px 56px rgba(0, 0, 0, 0.20), 0 2px 10px rgba(0, 0, 0, 0.06);
+
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang HK", "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: var(--font);
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.42;
+      font-size: 13px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    @media (min-width: 1024px) {
+      html, body { overflow: hidden; }
+      .app-shell {
+        height: 100vh;
+        flex-direction: row;
+        padding: 14px 16px 14px 18px;
+        gap: 14px;
+        max-width: 1840px;
+        margin: 0 auto;
+      }
+    }
+
+    /* Right-side Vertical Navigation Rail (Duolingo Web / Apple HIG Floating Rail) */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--separator);
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+      z-index: 40;
+    }
+    @media (min-width: 1024px) {
+      .topbar {
+        order: 2;
+        width: 216px;
+        height: 100%;
+        border: 1px solid var(--separator);
+        border-radius: var(--radius-xl);
+        box-shadow: var(--shadow-panel);
+        padding: 18px 14px;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: space-between;
+        flex-wrap: nowrap;
+        gap: 16px;
+        overflow-y: auto;
+      }
+    }
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    @media (min-width: 1024px) {
+      .brand-group {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--separator);
+      }
+    }
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(145deg, #a61c31, #7d1222);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      letter-spacing: 0.3px;
+      box-shadow: 0 2px 6px rgba(166, 28, 49, 0.24);
+    }
+    .brand-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+    .brand-sub {
+      margin: 4px 0 0;
+      font-size: 11px;
+      color: var(--ink-secondary);
+      line-height: 1.45;
+    }
+
+    .legend-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+      flex-wrap: wrap;
+      background: var(--surface-secondary);
+      padding: 6px 12px;
+      border-radius: 12px;
+    }
+    @media (min-width: 1024px) {
+      .legend-bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 9px;
+        padding: 12px;
+        border-radius: 12px;
+        border: 1px solid var(--separator);
+        margin-bottom: auto;
+      }
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      font-weight: 500;
+      color: var(--ink);
+    }
+    @media (min-width: 1024px) {
+      .legend-item {
+        white-space: normal;
+        line-height: 1.3;
+      }
+    }
+    .topbar-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    @media (min-width: 1024px) {
+      .topbar-actions .btn {
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 12px;
+      }
+    }
+    .btn-saved-ok {
+      background: #248a3d !important;
+      color: #fff !important;
+      border-color: #248a3d !important;
+    }
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3.5px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .swatch-solid { background: linear-gradient(135deg, #007aff 50%, #34c759 50%); }
+    .swatch-ghost { background: rgba(0, 122, 255, 0.10); border: 1.5px dashed #007aff; }
+    .swatch-full {
+      background: repeating-linear-gradient(-45deg, #e5e5ea, #e5e5ea 3px, #f5f5f7 3px, #f5f5f7 6px);
+      border: 1px solid #aeaeb2;
+    }
+    .swatch-clash { background: rgba(255, 59, 48, 0.14); border: 1.5px solid var(--danger); }
+
+    /* Apple HIG Buttons */
+    .btn {
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary {
+      background: var(--surface-secondary);
+      color: var(--ink);
+      border-color: rgba(60, 60, 67, 0.10);
+    }
+    .btn-secondary:hover { background: var(--surface-tertiary); }
+    .btn-danger-outline {
+      background: var(--danger-soft);
+      color: var(--danger-ink);
+    }
+    .btn-danger-outline:hover { background: rgba(255, 59, 48, 0.18); }
+    .btn-sm {
+      padding: 4px 10px;
+      font-size: 11.5px;
+      border-radius: 7px;
+      font-weight: 500;
+    }
+
+    /* Split View Workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      padding: 14px 16px 18px;
+      width: 100%;
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+    }
+    @media (min-width: 1024px) {
+      .workspace {
+        order: 1;
+        padding: 0;
+        grid-template-columns: 360px minmax(0, 1fr);
+        align-items: stretch;
+        height: 100%;
+      }
+    }
+
+    /* Left Sidebar (macOS Sidebar + Progressive Disclosure Accordion) */
+    .sidebar {
+      background: var(--surface);
+      border: 1px solid var(--separator);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-panel);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* True Single-Row Apple HIG Segmented Control (NEVER wraps onto 2 awkward rows!) */
+    .cat-tabs-wrap {
+      padding: 10px 10px 9px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--separator);
+      flex-shrink: 0;
+    }
+    .cat-tabs {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 2px;
+      padding: 2.5px;
+      background: rgba(118, 118, 128, 0.12);
+      border-radius: 9px;
+    }
+    .cat-tab {
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 5px 4px;
+      border-radius: 6.5px;
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .cat-tab:hover { color: var(--ink); }
+    .cat-tab.active {
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 600;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0.5px 1px rgba(0, 0, 0, 0.08);
+    }
+
+    .subject-list {
+      overflow-y: auto;
+      padding: 9px 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex: 1;
+      min-height: 0;
+      scroll-behavior: smooth;
+    }
+
+    .empty-list-box {
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--ink-secondary);
+      border: 1px dashed var(--separator-strong);
+      border-radius: var(--radius-lg);
+      background: var(--surface-secondary);
+    }
+    .empty-list-box p { margin: 0 0 12px; font-size: 12.5px; line-height: 1.5; }
+
+    /* Subject Cards: Progressive Disclosure (Unfocused selected cards stay compact!) */
+    .subj-card {
+      --s-solid: var(--accent);
+      --s-bg: #f5f5f7;
+      --s-border: var(--separator);
+      --s-ink: var(--ink);
+
+      position: relative;
+      flex-shrink: 0;
+      border: 1px solid var(--separator);
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+    .subj-card:hover { border-color: var(--separator-strong); }
+    .subj-card.is-selected {
+      border-color: var(--s-border);
+      background: linear-gradient(to right, var(--s-bg) 0%, #ffffff 32%);
+    }
+    .subj-card.is-selected::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 5px;
+      bottom: 5px;
+      width: 3.5px;
+      border-radius: 0 3px 3px 0;
+      background: var(--s-solid);
+    }
+    .subj-card.is-focus {
+      border-color: var(--s-solid);
+      box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--s-solid) 16%, transparent), 0 4px 12px rgba(0, 0, 0, 0.05);
+      background: #ffffff;
+    }
+    .subj-card.has-clash {
+      border-color: var(--danger);
+      background: #fffafa;
+    }
+    .subj-card.all-full:not(.is-selected) {
+      background: var(--full-bg);
+    }
+
+    .subj-header {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      padding: 9px 11px 9px 13px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2.5px;
+      font: inherit;
+      color: inherit;
+    }
+    .subj-header:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+      border-radius: var(--radius-lg);
+    }
+    .subj-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .subj-code-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+    .subj-color-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--s-solid);
+      display: inline-block;
+      flex-shrink: 0;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+    }
+    .subj-code {
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: -0.1px;
+      color: var(--ink);
+    }
+    .subj-card.all-full:not(.is-selected) .subj-code { color: var(--full-ink); }
+
+    .subj-chevron {
+      font-size: 11px;
+      color: var(--ink-tertiary);
+      flex-shrink: 0;
+      transition: transform 0.16s ease, color 0.16s ease;
+    }
+    .subj-card.is-focus .subj-chevron {
+      transform: rotate(90deg);
+      color: var(--s-solid);
+    }
+
+    .subj-title {
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+      line-height: 1.32;
+      display: -webkit-box;
+      -webkit-line-clamp: 1;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .subj-card.is-focus .subj-title {
+      -webkit-line-clamp: 2;
+    }
+
+    /* Compact one-line summary shown on selected cards when NOT focused (keeps sidebar super clean!) */
+    .subj-compact-meta {
+      margin-top: 2px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--s-ink);
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .subj-compact-hint {
+      font-size: 10.5px;
+      color: var(--ink-tertiary);
+      font-weight: 400;
+      flex-shrink: 0;
+    }
+
+    .badge {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 1.5px 6px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      white-space: nowrap;
+    }
+    .badge-focus { background: var(--s-solid); color: #fff; }
+    .badge-selected { background: var(--s-bg); color: var(--s-ink); border: 1px solid var(--s-border); }
+    .badge-pre { background: rgba(60, 60, 67, 0.10); color: #3a3a3c; }
+    .badge-full { background: rgba(255, 59, 48, 0.10); color: var(--danger-ink); }
+    .badge-clash { background: var(--danger); color: #fff; }
+
+    /* Expanded Inspector Body (ONLY shown on the currently focused subject -> zero clutter!) */
+    .subj-body {
+      padding: 9px 12px 11px 13px;
+      border-top: 1px solid var(--separator);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: rgba(249, 249, 251, 0.72);
+      border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+    }
+
+    /* Subtle Popover Color Picker instead of 12 noisy rainbow dots on every card */
+    .inspector-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      position: relative;
+    }
+    .color-trigger-btn {
+      font: inherit;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      background: var(--surface);
+      border: 1px solid var(--separator-strong);
+      border-radius: 999px;
+      padding: 2px 8px 2px 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .color-trigger-btn:hover { border-color: var(--ink-secondary); color: var(--ink); }
+
+    .palette-popover {
+      display: none;
+      padding: 7px 9px;
+      background: var(--surface);
+      border: 1px solid var(--separator-strong);
+      border-radius: 9px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.10);
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .palette-popover.open { display: flex; }
+    .color-pick-btn {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+    }
+    .color-pick-btn:hover { transform: scale(1.18); }
+    .color-pick-btn.active {
+      box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--ink);
+    }
+
+    .group-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .group-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .group-chip {
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 3.5px 9px;
+      border-radius: 6.5px;
+      border: 1px solid var(--separator-strong);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-variant-numeric: tabular-nums;
+      transition: all 0.12s ease;
+    }
+    .group-chip:hover { border-color: var(--s-solid); }
+    .group-chip.active {
+      background: var(--s-solid);
+      color: #fff;
+      border-color: var(--s-solid);
+      font-weight: 600;
+    }
+    .group-chip.is-full {
+      background: repeating-linear-gradient(-45deg, #f2f2f7, #f2f2f7 4px, #e5e5ea 4px, #e5e5ea 8px);
+      color: var(--full-ink);
+      border-style: dashed;
+    }
+    .group-chip.is-full.active {
+      background: #636366;
+      color: #fff;
+      border-style: solid;
+      border-color: #48484a;
+    }
+
+    .comp-summary {
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+      background: var(--surface);
+      padding: 6px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--separator);
+      font-variant-numeric: tabular-nums;
+    }
+    .subj-actions-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 2px;
+    }
+
+    /* Right Timetable Panel (Apple Calendar Layout + Fixed Header Stability!) */
+    .timetable-panel {
+      background: var(--surface);
+      border: 1px solid var(--separator);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-panel);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    /* Fixed-height status/context bar: NEVER jumps or shifts the calendar grid vertically! */
+    .tt-status-header {
+      min-height: 44px;
+      padding: 6px 16px;
+      border-bottom: 1px solid var(--separator);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--surface);
+      flex-shrink: 0;
+      transition: background 0.18s ease;
+    }
+    .tt-hint {
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+    .tt-hint strong { color: var(--ink); font-weight: 600; }
+
+    .focus-banner-main {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+    }
+    .focus-pill-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 600;
+      padding: 2.5px 9px;
+      border-radius: 999px;
+      color: #fff;
+      font-size: 11.5px;
+    }
+    .focus-slots-list {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .focus-slot-tag {
+      background: var(--surface);
+      border: 1px solid var(--separator-strong);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 11px;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .online-bar {
+      padding: 10px 16px;
+      background: var(--surface-secondary);
+      border-top: 1px solid var(--separator);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      flex-shrink: 0;
+    }
+    @media (min-width: 1024px) {
+      .online-bar {
+        padding: 12px;
+        border: 1px solid var(--separator);
+        border-radius: 12px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+      }
+    }
+    .online-label {
+      font-weight: 600;
+      font-size: 11px;
+      color: var(--ink-secondary);
+      letter-spacing: 0.1px;
+    }
+    .online-card {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 9px 7px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--separator);
+      border-left: 3.5px solid var(--o-solid, var(--accent));
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+      min-width: 0;
+    }
+    .online-card:hover {
+      border-color: var(--o-border, var(--separator-strong));
+      border-left-color: var(--o-solid, var(--accent));
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    }
+    .online-card:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+    .online-card-main {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5px;
+      min-width: 0;
+      flex: 1;
+    }
+    .online-card-code {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .online-card-sub {
+      font-size: 10.5px;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .online-info-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1px solid var(--separator);
+      background: var(--surface-secondary);
+      color: var(--ink-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      padding: 0;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .online-info-btn:hover {
+      background: var(--o-solid, var(--accent));
+      border-color: var(--o-solid, var(--accent));
+      color: #fff;
+    }
+
+    .tt-scroll {
+      overflow: auto;
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+    }
+    .tt-grid-wrap {
+      min-width: 760px;
+      padding: 0 16px 18px;
+    }
+
+    .tt-days-header {
+      display: grid;
+      grid-template-columns: 52px repeat(6, 1fr);
+      border-bottom: 1px solid var(--separator);
+      padding: 8px 0;
+      position: sticky;
+      top: 0;
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      z-index: 30;
+    }
+    .tt-day-name {
+      text-align: center;
+      font-weight: 600;
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    .tt-body {
+      display: grid;
+      grid-template-columns: 52px repeat(6, 1fr);
+      position: relative;
+      height: 756px; /* 14 hours (08:00 - 22:00) * 54px -> fits desktop screens cleanly */
+      border-bottom: 1px solid var(--separator);
+      margin-top: 4px;
+    }
+
+    .time-col {
+      position: relative;
+      border-right: 1px solid var(--separator);
+    }
+    .time-tick {
+      position: absolute;
+      left: 0;
+      right: 8px;
+      text-align: right;
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--ink-tertiary);
+      transform: translateY(-7px);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .day-col {
+      position: relative;
+      border-right: 1px solid var(--grid-line);
+      background-image:
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-half-line) 1px, transparent 1px);
+      background-size: 100% 54px, 100% 27px;
+    }
+    .day-col:last-child { border-right: none; }
+
+    /* Apple Calendar Event Blocks:
+       KEY UX FIX: Clicking a block focuses/expands its options WITHOUT popping a modal over the screen!
+       A dedicated "ⓘ 大綱" pill inside the block opens the SDF modal only when explicitly requested. */
+    .tt-block {
+      --b-solid: #007aff;
+      --b-bg: #eaf3ff;
+      --b-border: #8ec2ff;
+      --b-ink: #003d80;
+
+      position: absolute;
+      border-radius: 7px;
+      padding: 4px 6px 4px 8px;
+      font-size: 11px;
+      line-height: 1.24;
+      overflow: hidden;
+      cursor: pointer;
+      background: var(--b-bg);
+      border: 1px solid var(--b-border);
+      border-left: 3.5px solid var(--b-solid);
+      color: var(--b-ink);
+      user-select: none;
+      transition:
+        box-shadow 0.15s ease,
+        opacity 0.16s ease,
+        filter 0.16s ease,
+        background 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 1.5px;
+      text-align: left;
+      z-index: 6;
+    }
+    .tt-block:hover {
+      z-index: 25 !important;
+      opacity: 1 !important;
+      filter: none !important;
+      box-shadow: var(--shadow-focus);
+    }
+    .tt-block:focus-visible {
+      outline: 2px solid var(--accent);
+      z-index: 30;
+    }
+
+    /* Gentle Spotlight: unfocused courses stay clearly legible (0.58 opacity) while focused course stands out */
+    .tt-body.has-spotlight .tt-block.is-dimmed {
+      opacity: 0.56;
+      filter: saturate(0.75);
+    }
+    .tt-block.is-focused-subject:not(.is-ghost) {
+      z-index: 16;
+      box-shadow: 0 0 0 2px var(--b-solid), var(--shadow-focus);
+    }
+
+    /* Ghost candidate blocks for switching TUT/LAB/SEM */
+    .tt-block.is-ghost {
+      background: rgba(255, 255, 255, 0.94);
+      border: 1.5px dashed var(--b-solid);
+      border-left: 3.5px solid var(--b-solid);
+      color: var(--b-ink);
+      z-index: 18;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    }
+    .tt-block.is-ghost:hover {
+      background: var(--b-bg);
+    }
+
+    /* Zero vacancy styling */
+    .tt-block.is-full {
+      background: repeating-linear-gradient(-45deg, #f2f2f7, #f2f2f7 5px, #e5e5ea 5px, #e5e5ea 10px);
+      border-color: #aeaeb2;
+      border-left-color: #8e8e93;
+      color: #48484a;
+    }
+
+    /* Clash styling */
+    .tt-block.is-clash {
+      opacity: 1 !important;
+      filter: none !important;
+      border: 2px solid var(--danger) !important;
+      border-left: 4.5px solid var(--danger) !important;
+      box-shadow: 0 0 0 2px rgba(255, 59, 48, 0.15);
+      z-index: 19;
+    }
+
+    .tt-b-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 3px;
+      font-weight: 700;
+      min-width: 0;
+    }
+    .tt-b-code {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      letter-spacing: -0.15px;
+    }
+    .tt-b-badges {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+    /* Explicit non-intrusive Info / SDF button inside solid blocks */
+    .tt-info-btn {
+      border: none;
+      background: rgba(0, 0, 0, 0.07);
+      color: inherit;
+      font: inherit;
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      cursor: pointer;
+      line-height: 1.3;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+    .tt-info-btn:hover {
+      background: var(--b-solid);
+      color: #fff;
+    }
+
+    .tt-b-comp {
+      font-size: 10.5px;
+      font-weight: 600;
+      opacity: 0.92;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
+    }
+    .tt-b-meta {
+      font-size: 9.5px;
+      opacity: 0.8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
+    }
+    .tt-mini-tag {
+      font-size: 9px;
+      font-weight: 700;
+      padding: 1px 4.5px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .tag-clash { background: var(--danger); color: #fff; }
+    .tag-full { background: #636366; color: #fff; }
+    .tag-pick { background: var(--b-solid); color: #fff; }
+
+    /* Apple HIG Modals (Sheet / Inspector Style) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(29, 29, 31, 0.32);
+      backdrop-filter: saturate(180%) blur(10px);
+      -webkit-backdrop-filter: saturate(180%) blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: var(--surface);
+      border-radius: 18px;
+      max-width: 680px;
+      width: 100%;
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-modal);
+      border: 1px solid var(--separator);
+      overflow: hidden;
+    }
+    .modal-head {
+      padding: 18px 22px 15px;
+      border-bottom: 1px solid var(--separator);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      background: var(--surface);
+    }
+    .modal-title {
+      margin: 0;
+      font-size: 16.5px;
+      font-weight: 700;
+      letter-spacing: -0.25px;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+    .modal-close {
+      background: var(--surface-secondary);
+      border: none;
+      width: 28px;
+      height: 28px;
+      font-size: 17px;
+      line-height: 1;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .modal-close:hover { background: var(--surface-tertiary); color: var(--ink); }
+    .modal-body {
+      padding: 18px 22px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      background: var(--bg);
+    }
+    .modal-foot {
+      padding: 12px 22px;
+      border-top: 1px solid var(--separator);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .modal-foot.split-foot {
+      justify-content: space-between;
+    }
+
+    /* Detail Modal Inspector Header & Grouped Sections */
+    .detail-title-wrap {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      min-width: 0;
+    }
+    .detail-color-bar {
+      width: 5px;
+      height: 38px;
+      border-radius: 999px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .detail-meta-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 7px;
+    }
+    .meta-chip {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2.5px 9px;
+      border-radius: 6px;
+      background: var(--surface-secondary);
+      color: var(--ink-secondary);
+      border: 1px solid var(--separator);
+      font-variant-numeric: tabular-nums;
+    }
+    .meta-chip strong {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .detail-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .detail-section-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      padding: 0 2px;
+      letter-spacing: 0.1px;
+    }
+
+    .sdf-box {
+      background: var(--surface);
+      border: 1px solid var(--separator);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    }
+    .sdf-box-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .sdf-box-title {
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+    .sdf-box-desc {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      line-height: 1.45;
+    }
+    .code-copy-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--separator-strong);
+      background: var(--surface-secondary);
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .code-copy-badge:hover {
+      background: var(--surface-tertiary);
+      border-color: var(--ink-tertiary);
+    }
+    .sdf-links {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 2px;
+    }
+    .sdf-links .btn-sm {
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+    }
+
+    .comp-table-card {
+      background: var(--surface);
+      border: 1px solid var(--separator);
+      border-radius: 12px;
+      overflow-x: auto;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    }
+    .comp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .comp-table th, .comp-table td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--separator);
+      text-align: left;
+      vertical-align: middle;
+    }
+    .comp-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+    .comp-table tbody tr.is-chosen-row {
+      background: color-mix(in srgb, var(--row-tint, #eaf4ff) 55%, #ffffff);
+    }
+    .comp-table th {
+      background: var(--surface-secondary);
+      font-weight: 600;
+      font-size: 11px;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+    .comp-table td.num, .comp-table th.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .import-textarea {
+      width: 100%;
+      min-height: 210px;
+      padding: 11px 13px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      border: 1px solid var(--separator-strong);
+      border-radius: 10px;
+      background: var(--surface);
+      resize: vertical;
+      line-height: 1.5;
+      color: var(--ink);
+    }
+    .import-textarea:focus {
+      outline: 2px solid var(--accent);
+      background: var(--surface);
+      border-color: transparent;
+    }
+    .parse-msg {
+      font-size: 12px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      display: none;
+    }
+    .parse-msg.show { display: block; }
+    .parse-msg.ok { background: #eafbf0; color: #116329; border: 1px solid #a6ebbc; }
+    .parse-msg.err { background: var(--danger-soft); color: var(--danger-ink); border: 1px solid rgba(255, 59, 48, 0.25); }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-mark">PU</div>
+        <div>
+          <h1 class="brand-title">PolyU 可視化互動排課助手</h1>
+          <p class="brand-sub">支援一鍵貼上匯入油猴腳本課程清單並手動保存</p>
+        </div>
+      </div>
+
+      <div class="legend-bar" aria-label="圖例說明">
+        <span class="legend-item"><span class="swatch swatch-solid"></span>每科獨立配色</span>
+        <span class="legend-item"><span class="swatch swatch-ghost"></span>候選子時段（點擊切換）</span>
+        <span class="legend-item"><span class="swatch swatch-full"></span>無空位 (0)</span>
+        <span class="legend-item"><span class="swatch swatch-clash"></span>時間衝突</span>
+      </div>
+
+      <div class="online-bar" id="onlineBar"></div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-primary" id="btnOpenImport">貼上課程資料匯入</button>
+        <button type="button" class="btn btn-secondary" id="btnSaveData" style="display:none;">保存數據</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- Left: Categorized A-Z Subject List (Progressive Disclosure Accordion) -->
+      <aside class="sidebar" aria-label="可選科目列表">
+        <div class="cat-tabs-wrap">
+          <div class="cat-tabs" id="catTabs" role="tablist">
+            <button type="button" class="cat-tab active" data-cat="Compulsory" role="tab" title="必修 Compulsory">必修</button>
+            <button type="button" class="cat-tab" data-cat="Elective" role="tab" title="選修 Elective">選修</button>
+            <button type="button" class="cat-tab" data-cat="CarM" role="tab" title="CAR M">CAR M</button>
+            <button type="button" class="cat-tab" data-cat="CarEnglish" role="tab" title="CAR English">CAR Eng</button>
+            <button type="button" class="cat-tab" data-cat="ServiceLearning" role="tab" title="Service Learning">Service</button>
+          </div>
+        </div>
+        <div class="subject-list" id="subjectList"></div>
+      </aside>
+
+      <!-- Right: Visual Timetable -->
+      <section class="timetable-panel" aria-label="週曆時間表">
+        <!-- Stable Single-Height Context Header: Switches smoothly between Default Hint and Active Course Spotlight WITHOUT vertical layout shift -->
+        <div class="tt-status-header" id="ttStatusHeader" aria-live="polite"></div>
+
+        <div class="tt-scroll">
+          <div class="tt-grid-wrap">
+            <div class="tt-days-header">
+              <div></div>
+              <div class="tt-day-name">Mon 一</div>
+              <div class="tt-day-name">Tue 二</div>
+              <div class="tt-day-name">Wed 三</div>
+              <div class="tt-day-name">Thu 四</div>
+              <div class="tt-day-name">Fri 五</div>
+              <div class="tt-day-name">Sat 六</div>
+            </div>
+            <div class="tt-body" id="ttBody">
+              <div class="time-col" id="timeCol"></div>
+              <div class="day-col" data-day="Mon"></div>
+              <div class="day-col" data-day="Tue"></div>
+              <div class="day-col" data-day="Wed"></div>
+              <div class="day-col" data-day="Thu"></div>
+              <div class="day-col" data-day="Fri"></div>
+              <div class="day-col" data-day="Sat"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Paste & Import Modal -->
+  <div class="modal-backdrop" id="importModal" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 class="modal-title" id="importModalTitle">貼上油猴腳本課程資料（一鍵解析匯入）</h2>
+        </div>
+        <button type="button" class="modal-close" id="btnCloseImport" aria-label="關閉">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="font-size:12px;color:var(--ink-secondary);">
+          直接將複製的整段文字（包含 <code>Car M</code>、<code>Car English</code>、<code>Service Learning</code>、<code>Elective</code>、<code>Compulsory</code> 標題與 <code>【代碼 | 課名 | Group: ...】</code> 紀錄）貼在下方，系統會自動按字母排序並過濾切換組別時產生的殘留錯位假紀錄。
+        </div>
+        <textarea id="importTextarea" class="import-textarea" placeholder="在此貼上【CBS1AM26P | CHINESE ARTS...】等課程文字..."></textarea>
+        <div id="parseMsg" class="parse-msg"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-secondary" id="btnCancelImport">取消</button>
+        <button type="button" class="btn btn-primary" id="btnConfirmImport">立即解析並匯入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Course Details & SDF Modal -->
+  <div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="detail-title-wrap">
+          <div class="detail-color-bar" id="detailColorBar"></div>
+          <div style="min-width:0;">
+            <h2 class="modal-title" id="detailModalTitle">課程詳情</h2>
+            <div class="detail-meta-pills" id="detailModalSub"></div>
+          </div>
+        </div>
+        <button type="button" class="modal-close" id="btnCloseDetail" aria-label="關閉">&times;</button>
+      </div>
+      <div class="modal-body" id="detailModalBody"></div>
+      <div class="modal-foot" id="detailModalFoot"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const START_HOUR = 8;
+      const END_HOUR = 22;
+      const HOUR_HEIGHT = 54;
+      const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const STORAGE_DATA_KEY = 'polyu_planner_saved_v2';
+      const STORAGE_SEL_KEY = 'polyu_planner_sel_v2';
+      const STORAGE_COLOR_KEY = 'polyu_planner_colors_v2';
+
+      // 12 Distinct Apple HIG-inspired Subject Colors
+      const SUBJECT_PALETTE = [
+        { id: 'blue',    name: '海洋藍', solid: '#007AFF', bg: '#EAF4FF', border: '#99CAFF', ink: '#003A80' },
+        { id: 'emerald', name: '翡翠綠', solid: '#248A3D', bg: '#EAF9EE', border: '#9CE0AE', ink: '#0F4D1F' },
+        { id: 'orange',  name: '活力橙', solid: '#D96500', bg: '#FFF3E6', border: '#FFCA94', ink: '#7A3700' },
+        { id: 'purple',  name: '鳶尾紫', solid: '#8944AB', bg: '#F7EEFC', border: '#D9B2EB', ink: '#511E6B' },
+        { id: 'teal',    name: '湖水青', solid: '#008299', bg: '#E6F8FB', border: '#91DCE8', ink: '#004854' },
+        { id: 'rose',    name: '玫瑰粉', solid: '#D70040', bg: '#FFEBF0', border: '#FFA8BF', ink: '#7D0025' },
+        { id: 'indigo',  name: '靛青藍', solid: '#5856D6', bg: '#EFEFFE', border: '#B9B8F5', ink: '#2B2985' },
+        { id: 'amber',   name: '琥珀金', solid: '#B27B00', bg: '#FFF9E6', border: '#F5DA82', ink: '#664500' },
+        { id: 'cyan',    name: '晴空藍', solid: '#0284C7', bg: '#E8F6FE', border: '#96D5F7', ink: '#07476B' },
+        { id: 'magenta', name: '洋紅紫', solid: '#C026D3', bg: '#FCF0FE', border: '#E9ACF2', ink: '#6B1278' },
+        { id: 'lime',    name: '青檸綠', solid: '#4D7C0F', bg: '#F2FCE4', border: '#BCE388', ink: '#2C4A06' },
+        { id: 'brown',   name: '暖木棕', solid: '#8B5E3C', bg: '#F9F3EE', border: '#DEC3AE', ink: '#4F321D' }
+      ];
+
+      // Verified official PolyU links from session sources
+      const EPUB_SEARCH_URL = 'https://estudent.polyu.edu.hk/e-public/subject-search/';
+      const DIRECT_SDF_URLS = {
+        'COMP4001': 'https://www.polyu.edu.hk/comp/docdrive/ug/subject/COMP4001.pdf',
+        'COMP4002': 'https://www.polyu.edu.hk/comp/docdrive/ug/subject/COMP4002.pdf',
+        'SO2S01': 'https://www.polyu.edu.hk/sllo/-/media/department/sllo/content/subjects/subjects-on-offer/26-27-sem-2/with-pre/2nd-batch/so2s01_clean.pdf?rev=85331e9184ce4778a0ee7c68f1ff3526&hash=474C61A5042B42D2FFB9FF015F3CCE62'
+      };
+      const DEPT_LINKS = {
+        'COMP': { label: 'COMP 官方開課與大綱列表', url: 'https://www.polyu.edu.hk/comp/study/subject-offerings/' },
+        'CHC': { label: 'CHC 通識科目官方頁面', url: 'https://www.polyu.edu.hk/chc/study/gur/' },
+        'CBS': { label: 'LST / CBS 通識科目官方頁面', url: 'https://www.polyu.edu.hk/lst/study/undergraduate-programmes/gur-subjects-offered-by-lst/cluster-area-requirements/' },
+        'GUR': { label: 'CUS GUR 科目資料庫', url: 'https://www.polyu.edu.hk/cus/GURSubjects/CAR.php' },
+        'SL': { label: 'Service-Learning 官方科目資訊', url: 'https://www.polyu.edu.hk/sllo/sl-polyu/sl-subjects-on-offer/subjects-information/' }
+      };
+
+      // Start completely empty with zero preloaded course data by default
+      // Application State
+      let subjectsMap = new Map();
+      let activeCategory = 'Compulsory';
+      let focusedSubjectCode = null;
+      let colorPickerOpenFor = null;
+      let selections = new Map();
+      let subjectColors = new Map();
+      let isDirtyUnsaved = false;
+
+      function loadSavedColors() {
+        try {
+          const raw = localStorage.getItem(STORAGE_COLOR_KEY);
+          if (!raw) return;
+          const obj = JSON.parse(raw);
+          Object.keys(obj).forEach(k => {
+            const idx = obj[k];
+            if (Number.isInteger(idx) && idx >= 0 && idx < SUBJECT_PALETTE.length) {
+              subjectColors.set(k, idx);
+            }
+          });
+        } catch (e) {}
+      }
+
+      function saveColors() {
+        try {
+          const obj = {};
+          subjectColors.forEach((v, k) => { obj[k] = v; });
+          localStorage.setItem(STORAGE_COLOR_KEY, JSON.stringify(obj));
+        } catch (e) {}
+      }
+
+      function ensureSubjectColor(code) {
+        if (subjectColors.has(code)) {
+          return SUBJECT_PALETTE[subjectColors.get(code)];
+        }
+        const usedByActive = new Set();
+        for (const activeCode of selections.keys()) {
+          if (activeCode !== code && subjectColors.has(activeCode)) {
+            usedByActive.add(subjectColors.get(activeCode));
+          }
+        }
+        let chosenIdx = -1;
+        for (let i = 0; i < SUBJECT_PALETTE.length; i++) {
+          if (!usedByActive.has(i)) {
+            chosenIdx = i;
+            break;
+          }
+        }
+        if (chosenIdx === -1) {
+          let hash = 0;
+          for (let i = 0; i < code.length; i++) {
+            hash = (hash * 31 + code.charCodeAt(i)) >>> 0;
+          }
+          chosenIdx = hash % SUBJECT_PALETTE.length;
+        }
+        subjectColors.set(code, chosenIdx);
+        saveColors();
+        return SUBJECT_PALETTE[chosenIdx];
+      }
+
+      function getPaletteForSubject(code) {
+        if (subjectColors.has(code)) {
+          return SUBJECT_PALETTE[subjectColors.get(code)];
+        }
+        if (selections.has(code)) {
+          return ensureSubjectColor(code);
+        }
+        let hash = 0;
+        for (let i = 0; i < code.length; i++) {
+          hash = (hash * 31 + code.charCodeAt(i)) >>> 0;
+        }
+        return SUBJECT_PALETTE[hash % SUBJECT_PALETTE.length];
+      }
+
+      function applySubjectColorVars(el, pal, prefix) {
+        el.style.setProperty(`--${prefix}-solid`, pal.solid);
+        el.style.setProperty(`--${prefix}-bg`, pal.bg);
+        el.style.setProperty(`--${prefix}-border`, pal.border);
+        el.style.setProperty(`--${prefix}-ink`, pal.ink);
+      }
+
+      function timeToMin(t) {
+        if (!t) return null;
+        const parts = t.split(':');
+        if (parts.length !== 2) return null;
+        return parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
+      }
+
+      function inferCategory(code, currentHeading) {
+        if (currentHeading) return currentHeading;
+        if (/^[A-Z]{2,4}\dS\d{2}/i.test(code)) return 'ServiceLearning';
+        if (/^(ELC|ENGL)\dA/i.test(code)) return 'CarEnglish';
+        if (/^(CHC|CBS|GUR)\d[A-Z]*M\d{2}/i.test(code)) return 'CarM';
+        if (/^(COMP2421|COMP2432|COMP3334|COMP3511|COMP1Q01)$/i.test(code)) return 'Compulsory';
+        return 'Elective';
+      }
+
+      function isStaleDropdownRaceRecord(code, groupCode, groupVac, rawRight) {
+        if (code === 'APSS2S09' && groupCode === '2024' && /LI,\s*Xann/.test(rawRight)) return true;
+        if (code === 'BME3S02' && groupCode === '202' && groupVac > 0 && !/(Mon|Tue|Wed|Thu|Fri|Sat)/.test(rawRight)) return true;
+        if (code === 'COMP2432') {
+          if (groupCode === '2012' && (/Tue 08:30/.test(rawRight) || /Thu 12:30/.test(rawRight))) return true;
+          if (groupCode === '2013' && /Tue 12:30/.test(rawRight)) return true;
+          if (groupCode === '2011' && /Tue 12:30/.test(rawRight)) return true;
+        }
+        return false;
+      }
+
+      function parseCourseText(rawText, mergeExisting) {
+        const nextMap = new Map();
+        if (mergeExisting) {
+          subjectsMap.forEach((val, key) => {
+            nextMap.set(key, JSON.parse(JSON.stringify(val)));
+          });
+        }
+
+        const lines = rawText.split(/\r?\n/);
+        let currentHeading = null;
+        let importedGroups = 0;
+        let filteredRaces = 0;
+
+        for (let line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed) continue;
+
+          if (/^Car\s*M$/i.test(trimmed)) { currentHeading = 'CarM'; continue; }
+          if (/^Car\s*English$/i.test(trimmed)) { currentHeading = 'CarEnglish'; continue; }
+          if (/^Service\s*Learning$/i.test(trimmed)) { currentHeading = 'ServiceLearning'; continue; }
+          if (/^Elective(s)?$/i.test(trimmed)) { currentHeading = 'Elective'; continue; }
+          if (/^Compulsory$/i.test(trimmed)) { currentHeading = 'Compulsory'; continue; }
+
+          const headerMatch = trimmed.match(/^【\s*([^|】]+?)\s*\|\s*([^|】]*?)\s*\|\s*Group:\s*([^\s(】]+)\s*(?:\((\d+)\))?\s*】\s*(?:->|\|\|)\s*(.*)$/);
+          if (!headerMatch) continue;
+
+          const code = headerMatch[1].trim().toUpperCase();
+          const title = headerMatch[2].replace(/^:\s*/, '').trim();
+          const groupCode = headerMatch[3].trim();
+          const groupVac = headerMatch[4] !== undefined ? parseInt(headerMatch[4], 10) : 0;
+          const rawRight = headerMatch[5].trim();
+
+          if (isStaleDropdownRaceRecord(code, groupCode, groupVac, rawRight)) {
+            filteredRaces++;
+            continue;
+          }
+
+          const category = inferCategory(code, currentHeading);
+          if (!nextMap.has(code)) {
+            nextMap.set(code, { code, title, category, groups: [] });
+          } else if (currentHeading) {
+            nextMap.get(code).category = category;
+          }
+
+          const subj = nextMap.get(code);
+          const components = parseComponentsFromRow(rawRight);
+
+          const existingIdx = subj.groups.findIndex(g => g.groupCode === groupCode);
+          const groupObj = { groupCode, vacancies: groupVac, components };
+          if (existingIdx >= 0) {
+            if (components.length >= subj.groups[existingIdx].components.length) {
+              subj.groups[existingIdx] = groupObj;
+            }
+          } else {
+            subj.groups.push(groupObj);
+          }
+          importedGroups++;
+        }
+
+        nextMap.forEach(subj => {
+          subj.groups.sort((a, b) => a.groupCode.localeCompare(b.groupCode, undefined, { numeric: true }));
+        });
+
+        return { nextMap, importedGroups, filteredRaces };
+      }
+
+      function parseComponentsFromRow(rawRight) {
+        let body = rawRight.replace(/^Component Code.*?Vacancies#\s*\|?\s*/i, '').trim();
+        if (!body) return [];
+
+        const tokens = body.split('|').map(s => s.trim()).filter(Boolean);
+        const compMap = new Map();
+        let currentComp = null;
+
+        const compStartRe = /^([A-Z]{3}\d{3})\s+(\d+)\s+(\d+)\s+(\d+)(?:\s+(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+(\d{2}:\d{2})\s+(\d{2}:\d{2}))?(?:\s+(.*))?$/i;
+        const contMeetRe = /^(\d+)\s+(\d+)\s+(\d+)\s+(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+(\d{2}:\d{2})\s+(\d{2}:\d{2})(?:\s+(.*))?$/i;
+
+        for (const tok of tokens) {
+          const mStart = tok.match(compStartRe);
+          if (mStart) {
+            const compCode = mStart[1].toUpperCase();
+            const type = compCode.slice(0, 3);
+            const everyWk = parseInt(mStart[2], 10);
+            const startWk = parseInt(mStart[3], 10);
+            const endWk = parseInt(mStart[4], 10);
+            const day = mStart[5] ? capitalizeDay(mStart[5]) : null;
+            const startTime = mStart[6] || null;
+            const endTime = mStart[7] || null;
+            const restStaff = (mStart[8] || '').trim();
+
+            if (!compMap.has(compCode)) {
+              compMap.set(compCode, { compCode, type, vacancies: null, staffList: [], meetings: [] });
+            }
+            currentComp = compMap.get(compCode);
+            if (restStaff) addUnique(currentComp.staffList, restStaff);
+
+            if (day && startTime && endTime) {
+              addMeetingUnique(currentComp.meetings, {
+                everyWk, startWk, endWk, day, startTime, endTime,
+                startMin: timeToMin(startTime),
+                endMin: timeToMin(endTime)
+              });
+            }
+            continue;
+          }
+
+          const mCont = tok.match(contMeetRe);
+          if (mCont && currentComp) {
+            const everyWk = parseInt(mCont[1], 10);
+            const startWk = parseInt(mCont[2], 10);
+            const endWk = parseInt(mCont[3], 10);
+            const day = capitalizeDay(mCont[4]);
+            const startTime = mCont[5];
+            const endTime = mCont[6];
+            const restStaff = (mCont[7] || '').trim();
+            if (restStaff) addUnique(currentComp.staffList, restStaff);
+            addMeetingUnique(currentComp.meetings, {
+              everyWk, startWk, endWk, day, startTime, endTime,
+              startMin: timeToMin(startTime),
+              endMin: timeToMin(endTime)
+            });
+            continue;
+          }
+
+          if (/^\d+$/.test(tok) && currentComp) {
+            currentComp.vacancies = parseInt(tok, 10);
+            continue;
+          }
+
+          if (currentComp && tok) {
+            addUnique(currentComp.staffList, tok);
+          }
+        }
+
+        return Array.from(compMap.values()).map(c => ({
+          compCode: c.compCode,
+          type: c.type,
+          vacancies: c.vacancies !== null ? c.vacancies : 0,
+          staff: c.staffList.join(' / '),
+          meetings: c.meetings,
+          isCanceled: /canceled/i.test(c.staffList.join(' '))
+        }));
+      }
+
+      function capitalizeDay(d) {
+        return d.charAt(0).toUpperCase() + d.slice(1, 3).toLowerCase();
+      }
+      function addUnique(arr, item) {
+        if (item && !arr.includes(item)) arr.push(item);
+      }
+      function addMeetingUnique(arr, m) {
+        const exists = arr.some(x =>
+          x.day === m.day && x.startTime === m.startTime && x.endTime === m.endTime &&
+          x.startWk === m.startWk && x.endWk === m.endWk
+        );
+        if (!exists) arr.push(m);
+      }
+
+      function groupComponentsByType(groupObj) {
+        const byType = {};
+        if (!groupObj) return byType;
+        for (const comp of groupObj.components) {
+          if (!byType[comp.type]) byType[comp.type] = [];
+          byType[comp.type].push(comp);
+        }
+        return byType;
+      }
+
+      function meetingsOverlap(m1, m2) {
+        if (!m1.day || !m2.day || m1.day !== m2.day) return false;
+        const wkOverlap = Math.max(m1.startWk, m2.startWk) <= Math.min(m1.endWk, m2.endWk);
+        if (!wkOverlap) return false;
+        return Math.max(m1.startMin, m2.startMin) < Math.min(m1.endMin, m2.endMin);
+      }
+
+      function componentClashesWithExisting(comp, ignoreSubjectCode) {
+        for (const [code, sel] of selections.entries()) {
+          if (code === ignoreSubjectCode) continue;
+          const activeComps = getSelectedComponentsForSubject(code, sel);
+          for (const other of activeComps) {
+            for (const m1 of comp.meetings) {
+              for (const m2 of other.meetings) {
+                if (meetingsOverlap(m1, m2)) return true;
+              }
+            }
+          }
+        }
+        return false;
+      }
+
+      function getSelectedComponentsForSubject(code, sel) {
+        const subj = subjectsMap.get(code);
+        if (!subj || !sel) return [];
+        const grp = subj.groups.find(g => g.groupCode === sel.groupCode);
+        if (!grp) return [];
+        const byType = groupComponentsByType(grp);
+        const result = [];
+        for (const type of Object.keys(byType)) {
+          const list = byType[type];
+          const chosenCode = sel.chosenByType?.[type];
+          const found = list.find(c => c.compCode === chosenCode) || list[0];
+          if (found) result.push(found);
+        }
+        return result;
+      }
+
+      function buildBestInitialSelection(subj) {
+        if (!subj || !subj.groups.length) return null;
+
+        let bestCandidate = null;
+        let bestScore = -Infinity;
+
+        for (const grp of subj.groups) {
+          const byType = groupComponentsByType(grp);
+          const chosenByType = {};
+          let hasZeroVac = grp.vacancies === 0;
+          let clashCount = 0;
+
+          for (const type of Object.keys(byType)) {
+            const options = byType[type];
+            let bestComp = options[0];
+            let bestCompScore = -Infinity;
+            for (const opt of options) {
+              const vacOk = opt.vacancies > 0 && !opt.isCanceled ? 1 : 0;
+              const clash = componentClashesWithExisting(opt, subj.code) ? 1 : 0;
+              const sc = vacOk * 100 - clash * 50 + Math.min(opt.vacancies, 30) * 0.1;
+              if (sc > bestCompScore) {
+                bestCompScore = sc;
+                bestComp = opt;
+              }
+            }
+            chosenByType[type] = bestComp.compCode;
+            if (bestComp.vacancies === 0 || bestComp.isCanceled) hasZeroVac = true;
+            if (componentClashesWithExisting(bestComp, subj.code)) clashCount++;
+          }
+
+          const hasSchedule = grp.components.length > 0 ? 1 : 0;
+          const totalScore = (hasSchedule ? 500 : 0) + (hasZeroVac ? 0 : 200) - clashCount * 120 + Math.min(grp.vacancies, 50) * 0.2;
+          if (totalScore > bestScore) {
+            bestScore = totalScore;
+            bestCandidate = { groupCode: grp.groupCode, chosenByType };
+          }
+        }
+
+        return bestCandidate;
+      }
+
+      function updateSaveButtonState(justSaved) {
+        const btn = document.getElementById('btnSaveData');
+        if (!btn) return;
+        if (subjectsMap.size === 0) {
+          btn.style.display = 'none';
+          return;
+        }
+        btn.style.display = 'inline-flex';
+        if (justSaved) {
+          btn.classList.remove('btn-primary');
+          btn.classList.add('btn-saved-ok');
+          btn.textContent = '已保存數據 ✓';
+          setTimeout(() => {
+            btn.classList.remove('btn-saved-ok');
+            updateSaveButtonState(false);
+          }, 1600);
+          return;
+        }
+        if (isDirtyUnsaved) {
+          btn.className = 'btn btn-primary';
+          btn.textContent = '保存數據';
+        } else {
+          btn.className = 'btn btn-secondary';
+          btn.textContent = '保存數據';
+        }
+      }
+
+      function markDirty() {
+        isDirtyUnsaved = true;
+        updateSaveButtonState(false);
+      }
+
+      function handleSaveAllData() {
+        try {
+          const subjArr = Array.from(subjectsMap.values());
+          const selObj = {};
+          selections.forEach((v, k) => { selObj[k] = v; });
+          const colObj = {};
+          subjectColors.forEach((v, k) => { colObj[k] = v; });
+
+          localStorage.setItem(STORAGE_DATA_KEY, JSON.stringify(subjArr));
+          localStorage.setItem(STORAGE_SEL_KEY, JSON.stringify(selObj));
+          localStorage.setItem(STORAGE_COLOR_KEY, JSON.stringify(colObj));
+        } catch (e) {}
+        isDirtyUnsaved = false;
+        updateSaveButtonState(true);
+      }
+
+      function loadSavedDataIfAny() {
+        try {
+          const rawSubj = localStorage.getItem(STORAGE_DATA_KEY);
+          if (rawSubj) {
+            const arr = JSON.parse(rawSubj);
+            if (Array.isArray(arr) && arr.length > 0) {
+              subjectsMap.clear();
+              for (const item of arr) {
+                if (item && item.code) subjectsMap.set(item.code, item);
+              }
+            }
+          }
+          const rawSel = localStorage.getItem(STORAGE_SEL_KEY);
+          if (rawSel) {
+            const selObj = JSON.parse(rawSel);
+            selections.clear();
+            Object.keys(selObj).forEach(code => {
+              if (subjectsMap.has(code)) selections.set(code, selObj[code]);
+            });
+          }
+        } catch (e) {}
+      }
+
+      function isSubjectAllFull(subj) {
+        if (!subj.groups.length) return true;
+        return subj.groups.every(g => {
+          if (g.vacancies <= 0) return true;
+          if (!g.components.length) return false;
+          const byType = groupComponentsByType(g);
+          return Object.values(byType).some(list => list.every(c => c.vacancies <= 0 || c.isCanceled));
+        });
+      }
+
+      function renderTimeAxis() {
+        const timeCol = document.getElementById('timeCol');
+        timeCol.innerHTML = '';
+        for (let h = START_HOUR; h <= END_HOUR; h++) {
+          const tick = document.createElement('div');
+          tick.className = 'time-tick';
+          tick.style.top = ((h - START_HOUR) * HOUR_HEIGHT) + 'px';
+          tick.textContent = String(h).padStart(2, '0') + ':00';
+          timeCol.appendChild(tick);
+        }
+      }
+
+      function computeClashSet() {
+        const activeItems = [];
+        for (const [code, sel] of selections.entries()) {
+          const comps = getSelectedComponentsForSubject(code, sel);
+          for (const comp of comps) {
+            activeItems.push({ code, comp });
+          }
+        }
+        const clashKeys = new Set();
+        const clashSubjects = new Set();
+
+        for (let i = 0; i < activeItems.length; i++) {
+          for (let j = i + 1; j < activeItems.length; j++) {
+            const a = activeItems[i];
+            const b = activeItems[j];
+            if (a.code === b.code) continue;
+            let hit = false;
+            for (const m1 of a.comp.meetings) {
+              for (const m2 of b.comp.meetings) {
+                if (meetingsOverlap(m1, m2)) { hit = true; break; }
+              }
+              if (hit) break;
+            }
+            if (hit) {
+              clashKeys.add(a.code + '|' + a.comp.compCode);
+              clashKeys.add(b.code + '|' + b.comp.compCode);
+              clashSubjects.add(a.code);
+              clashSubjects.add(b.code);
+            }
+          }
+        }
+        return { clashKeys, clashSubjects };
+      }
+
+      // Cross-panel sync: clicking a block on the timetable focuses the subject AND jumps its category/card into view on the left!
+      function focusSubjectAndSyncSidebar(code) {
+        const subj = subjectsMap.get(code);
+        if (!subj) return;
+        const categoryChanged = activeCategory !== subj.category;
+        if (categoryChanged) {
+          activeCategory = subj.category;
+        }
+        focusedSubjectCode = code;
+        colorPickerOpenFor = null;
+        renderAll();
+
+        requestAnimationFrame(() => {
+          const cardEl = document.querySelector(`.subj-card[data-code="${code}"]`);
+          if (cardEl) {
+            cardEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        });
+      }
+
+      function renderAll() {
+        const { clashKeys, clashSubjects } = computeClashSet();
+        renderCategoryTabs();
+        renderSidebarList(clashSubjects);
+        renderStatusHeader();
+        renderTimetable(clashKeys);
+        updateSaveButtonState(false);
+      }
+
+      function renderCategoryTabs() {
+        const tabs = document.querySelectorAll('.cat-tab');
+        tabs.forEach(btn => {
+          const cat = btn.getAttribute('data-cat');
+          btn.classList.toggle('active', cat === activeCategory);
+        });
+      }
+
+      // Single Fixed-Height Status Header: Never pushes the calendar grid up and down!
+      function renderStatusHeader() {
+        const header = document.getElementById('ttStatusHeader');
+        header.innerHTML = '';
+
+        if (!focusedSubjectCode || !selections.has(focusedSubjectCode)) {
+          header.style.background = 'var(--surface)';
+          header.style.borderBottomColor = 'var(--separator)';
+          const hint = document.createElement('div');
+          hint.className = 'tt-hint';
+          hint.innerHTML = '直接點擊左側科目或週曆方塊即可<strong>展開同色候選時段秒速換班</strong>；點擊方塊右上角 <strong>大綱</strong> 可查閱 SDF。';
+          header.appendChild(hint);
+          return;
+        }
+
+        const subj = subjectsMap.get(focusedSubjectCode);
+        const sel = selections.get(focusedSubjectCode);
+        if (!subj || !sel) return;
+
+        const pal = ensureSubjectColor(subj.code);
+        header.style.background = pal.bg;
+        header.style.borderBottomColor = pal.border;
+
+        const left = document.createElement('div');
+        left.className = 'focus-banner-main';
+
+        const pill = document.createElement('span');
+        pill.className = 'focus-pill-title';
+        pill.style.background = pal.solid;
+        pill.textContent = `正在調整：${subj.code} (${sel.groupCode})`;
+        left.appendChild(pill);
+
+        const slotsWrap = document.createElement('div');
+        slotsWrap.className = 'focus-slots-list';
+        const activeComps = getSelectedComponentsForSubject(subj.code, sel);
+        for (const comp of activeComps) {
+          const tag = document.createElement('span');
+          tag.className = 'focus-slot-tag';
+          tag.style.borderColor = pal.border;
+          const merged = mergeDisplayMeetings(comp.meetings);
+          const timeDesc = merged.length
+            ? merged.map(m => `${m.day} ${m.startTime}–${m.endTime}`).join(', ')
+            : '線上 / 無固定時段';
+          tag.innerHTML = `<strong style="color:${pal.ink}">${comp.compCode}</strong> ${timeDesc}`;
+          slotsWrap.appendChild(tag);
+        }
+        left.appendChild(slotsWrap);
+        header.appendChild(left);
+
+        const rightBtns = document.createElement('div');
+        rightBtns.style.display = 'flex';
+        rightBtns.style.gap = '6px';
+
+        const sdfBtn = document.createElement('button');
+        sdfBtn.type = 'button';
+        sdfBtn.className = 'btn btn-secondary btn-sm';
+        sdfBtn.style.background = '#ffffff';
+        sdfBtn.textContent = '查閱 SDF 大綱';
+        sdfBtn.onclick = () => openDetailModal(subj.code);
+        rightBtns.appendChild(sdfBtn);
+
+        const unfocusBtn = document.createElement('button');
+        unfocusBtn.type = 'button';
+        unfocusBtn.className = 'btn btn-secondary btn-sm';
+        unfocusBtn.style.background = '#ffffff';
+        unfocusBtn.textContent = '完成聚焦';
+        unfocusBtn.onclick = () => {
+          focusedSubjectCode = null;
+          colorPickerOpenFor = null;
+          renderAll();
+        };
+        rightBtns.appendChild(unfocusBtn);
+
+        header.appendChild(rightBtns);
+      }
+
+      function renderSidebarList(clashSubjects) {
+        const container = document.getElementById('subjectList');
+        container.innerHTML = '';
+
+        const list = Array.from(subjectsMap.values())
+          .filter(s => s.category === activeCategory)
+          .sort((a, b) => a.code.localeCompare(b.code));
+
+        if (list.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-list-box';
+          if (subjectsMap.size === 0) {
+            empty.innerHTML = '<p>目前尚無任何課程數據。<br>請點擊右側「貼上課程資料匯入」載入課程，完成後可點擊「保存數據」。</p>';
+          } else {
+            empty.innerHTML = '<p>此分類目前尚無課程資料。<br>可切換其他分類分頁，或繼續匯入更多課程。</p>';
+          }
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn btn-primary btn-sm';
+          btn.textContent = '貼上課程資料匯入';
+          btn.onclick = openImportModal;
+          empty.appendChild(btn);
+          container.appendChild(empty);
+          return;
+        }
+
+        for (const subj of list) {
+          const isSelected = selections.has(subj.code);
+          const sel = selections.get(subj.code);
+          const isFocused = focusedSubjectCode === subj.code;
+          const hasClash = clashSubjects.has(subj.code);
+          const allFull = isSubjectAllFull(subj);
+          const pal = isSelected ? ensureSubjectColor(subj.code) : getPaletteForSubject(subj.code);
+
+          const card = document.createElement('div');
+          card.setAttribute('data-code', subj.code);
+          card.className = 'subj-card' +
+            (isSelected ? ' is-selected' : '') +
+            (isFocused ? ' is-focus' : '') +
+            (hasClash ? ' has-clash' : '') +
+            (allFull ? ' all-full' : '');
+          applySubjectColorVars(card, pal, 's');
+
+          const headerBtn = document.createElement('button');
+          headerBtn.type = 'button';
+          headerBtn.className = 'subj-header';
+          headerBtn.onclick = () => handleSubjectClick(subj);
+
+          const topRow = document.createElement('div');
+          topRow.className = 'subj-top-row';
+
+          const codeWrap = document.createElement('div');
+          codeWrap.className = 'subj-code-wrap';
+
+          if (isSelected) {
+            const dot = document.createElement('span');
+            dot.className = 'subj-color-dot';
+            codeWrap.appendChild(dot);
+          }
+
+          const codeSpan = document.createElement('span');
+          codeSpan.className = 'subj-code';
+          codeSpan.textContent = subj.code;
+          codeWrap.appendChild(codeSpan);
+
+          if (sel?.preAssigned) {
+            const b = document.createElement('span');
+            b.className = 'badge badge-pre';
+            b.textContent = '預派';
+            codeWrap.appendChild(b);
+          }
+
+          if (isFocused) {
+            const b = document.createElement('span');
+            b.className = 'badge badge-focus';
+            b.textContent = '調整中';
+            codeWrap.appendChild(b);
+          } else if (isSelected) {
+            const b = document.createElement('span');
+            b.className = 'badge badge-selected';
+            b.textContent = '已選';
+            codeWrap.appendChild(b);
+          }
+
+          if (hasClash) {
+            const b = document.createElement('span');
+            b.className = 'badge badge-clash';
+            b.textContent = '衝突';
+            codeWrap.appendChild(b);
+          } else if (allFull) {
+            const b = document.createElement('span');
+            b.className = 'badge badge-full';
+            b.textContent = '滿 (0)';
+            codeWrap.appendChild(b);
+          }
+
+          topRow.appendChild(codeWrap);
+
+          if (isSelected) {
+            const chev = document.createElement('span');
+            chev.className = 'subj-chevron';
+            chev.textContent = '▸';
+            topRow.appendChild(chev);
+          }
+
+          headerBtn.appendChild(topRow);
+
+          const titleDiv = document.createElement('div');
+          titleDiv.className = 'subj-title';
+          titleDiv.textContent = subj.title || '—';
+          headerBtn.appendChild(titleDiv);
+
+          // Progressive Disclosure: When selected but NOT currently focused, show a clean 1-line summary instead of 15 lines of buttons!
+          if (isSelected && sel && !isFocused) {
+            const activeComps = getSelectedComponentsForSubject(subj.code, sel);
+            const compCodes = activeComps.map(c => c.compCode).join(' + ');
+            const metaLine = document.createElement('div');
+            metaLine.className = 'subj-compact-meta';
+            metaLine.innerHTML = `<span>Group ${sel.groupCode}${compCodes ? ' · ' + compCodes : ''}</span><span class="subj-compact-hint">點此換班</span>`;
+            headerBtn.appendChild(metaLine);
+          }
+
+          card.appendChild(headerBtn);
+
+          // Expanded Inspector ONLY for the currently focused subject -> clean, scannable Apple HIG Sidebar!
+          if (isSelected && sel && isFocused) {
+            const body = document.createElement('div');
+            body.className = 'subj-body';
+
+            // Top row: Group label + discreet color swatch popover toggle
+            const topInspect = document.createElement('div');
+            topInspect.className = 'inspector-top-row';
+
+            const grpLabel = document.createElement('span');
+            grpLabel.className = 'group-label';
+            grpLabel.textContent = '選擇班別 (Group & 餘額)';
+            topInspect.appendChild(grpLabel);
+
+            const colorTrigger = document.createElement('button');
+            colorTrigger.type = 'button';
+            colorTrigger.className = 'color-trigger-btn';
+            colorTrigger.innerHTML = `<span class="subj-color-dot" style="background:${pal.solid};width:8px;height:8px;"></span>換色`;
+            colorTrigger.onclick = (e) => {
+              e.stopPropagation();
+              colorPickerOpenFor = (colorPickerOpenFor === subj.code) ? null : subj.code;
+              renderAll();
+            };
+            topInspect.appendChild(colorTrigger);
+            body.appendChild(topInspect);
+
+            // Discreet collapsible color palette
+            if (colorPickerOpenFor === subj.code) {
+              const pop = document.createElement('div');
+              pop.className = 'palette-popover open';
+              const currentIdx = subjectColors.get(subj.code);
+              SUBJECT_PALETTE.forEach((pItem, idx) => {
+                const cDot = document.createElement('button');
+                cDot.type = 'button';
+                cDot.className = 'color-pick-btn' + (currentIdx === idx ? ' active' : '');
+                cDot.style.background = pItem.solid;
+                cDot.title = pItem.name;
+                cDot.onclick = (e) => {
+                  e.stopPropagation();
+                  subjectColors.set(subj.code, idx);
+                  markDirty();
+                  colorPickerOpenFor = null;
+                  renderAll();
+                };
+                pop.appendChild(cDot);
+              });
+              body.appendChild(pop);
+            }
+
+            // Group selector chips
+            const chipsWrap = document.createElement('div');
+            chipsWrap.className = 'group-chips';
+            for (const g of subj.groups) {
+              const chip = document.createElement('button');
+              chip.type = 'button';
+              const grpFull = g.vacancies <= 0;
+              chip.className = 'group-chip' +
+                (sel.groupCode === g.groupCode ? ' active' : '') +
+                (grpFull ? ' is-full' : '');
+              chip.textContent = `${g.groupCode} (${g.vacancies})`;
+              chip.onclick = (e) => {
+                e.stopPropagation();
+                switchSubjectGroup(subj, g.groupCode);
+              };
+              chipsWrap.appendChild(chip);
+            }
+            body.appendChild(chipsWrap);
+
+            // Component controls
+            const activeGrp = subj.groups.find(g => g.groupCode === sel.groupCode);
+            if (activeGrp) {
+              if (activeGrp.components.length === 0) {
+                const warn = document.createElement('div');
+                warn.className = 'comp-summary';
+                warn.textContent = '此組別原始資料未展開子時段時間表。';
+                body.appendChild(warn);
+              } else {
+                const byType = groupComponentsByType(activeGrp);
+                for (const type of Object.keys(byType)) {
+                  const listByType = byType[type];
+                  if (listByType.length === 1) {
+                    const onlyC = listByType[0];
+                    const firstM = onlyC.meetings[0];
+                    const timeHint = firstM ? `${firstM.day} ${firstM.startTime}–${firstM.endTime}` : '線上 / 無固定時段';
+                    const fixedInfo = document.createElement('div');
+                    fixedInfo.className = 'comp-summary';
+                    fixedInfo.innerHTML = `<strong style="color:${pal.ink}">固定 ${onlyC.compCode}：</strong>${timeHint}（餘 ${onlyC.vacancies}）`;
+                    body.appendChild(fixedInfo);
+                  } else if (listByType.length > 1) {
+                    const subLbl = document.createElement('div');
+                    subLbl.className = 'group-label';
+                    subLbl.textContent = `切換 ${type} 子時段（或直接點週曆虛線格）：`;
+                    body.appendChild(subLbl);
+
+                    const compChips = document.createElement('div');
+                    compChips.className = 'group-chips';
+                    for (const c of listByType) {
+                      const cBtn = document.createElement('button');
+                      cBtn.type = 'button';
+                      const cFull = c.vacancies <= 0 || c.isCanceled;
+                      const isChosen = sel.chosenByType?.[type] === c.compCode;
+                      cBtn.className = 'group-chip' + (isChosen ? ' active' : '') + (cFull ? ' is-full' : '');
+                      const firstM = c.meetings[0];
+                      const timeHint = firstM ? `${firstM.day} ${firstM.startTime}` : '無固定時間';
+                      cBtn.textContent = `${c.compCode} ${timeHint} (${c.vacancies})`;
+                      cBtn.onclick = (e) => {
+                        e.stopPropagation();
+                        sel.chosenByType[type] = c.compCode;
+                        focusedSubjectCode = subj.code;
+                        markDirty();
+                        renderAll();
+                      };
+                      compChips.appendChild(cBtn);
+                    }
+                    body.appendChild(compChips);
+                  }
+                }
+              }
+            }
+
+            const actionsRow = document.createElement('div');
+            actionsRow.className = 'subj-actions-row';
+
+            const sdfBtn = document.createElement('button');
+            sdfBtn.type = 'button';
+            sdfBtn.className = 'btn btn-secondary btn-sm';
+            sdfBtn.textContent = '查看詳情 / SDF';
+            sdfBtn.onclick = (e) => {
+              e.stopPropagation();
+              openDetailModal(subj.code);
+            };
+            actionsRow.appendChild(sdfBtn);
+
+            const removeBtn = document.createElement('button');
+            removeBtn.type = 'button';
+            removeBtn.className = 'btn btn-danger-outline btn-sm';
+            removeBtn.textContent = '移出時間表';
+            removeBtn.onclick = (e) => {
+              e.stopPropagation();
+              selections.delete(subj.code);
+              if (focusedSubjectCode === subj.code) focusedSubjectCode = null;
+              colorPickerOpenFor = null;
+              markDirty();
+              renderAll();
+            };
+            actionsRow.appendChild(removeBtn);
+
+            body.appendChild(actionsRow);
+            card.appendChild(body);
+          }
+
+          container.appendChild(card);
+        }
+      }
+
+      function handleSubjectClick(subj) {
+        colorPickerOpenFor = null;
+        if (selections.has(subj.code)) {
+          focusedSubjectCode = (focusedSubjectCode === subj.code) ? null : subj.code;
+        } else {
+          ensureSubjectColor(subj.code);
+          const initial = buildBestInitialSelection(subj);
+          if (initial) {
+            selections.set(subj.code, initial);
+            focusedSubjectCode = subj.code;
+            markDirty();
+          }
+        }
+        renderAll();
+      }
+
+      function switchSubjectGroup(subj, newGroupCode) {
+        const grp = subj.groups.find(g => g.groupCode === newGroupCode);
+        if (!grp) return;
+        const prev = selections.get(subj.code);
+        const byType = groupComponentsByType(grp);
+        const chosenByType = {};
+
+        for (const type of Object.keys(byType)) {
+          const options = byType[type];
+          let best = options[0];
+          let bestSc = -Infinity;
+          for (const opt of options) {
+            const vacOk = opt.vacancies > 0 && !opt.isCanceled ? 1 : 0;
+            const clash = componentClashesWithExisting(opt, subj.code) ? 1 : 0;
+            const sc = vacOk * 100 - clash * 50;
+            if (sc > bestSc) { bestSc = sc; best = opt; }
+          }
+          chosenByType[type] = best.compCode;
+        }
+
+        selections.set(subj.code, {
+          groupCode: newGroupCode,
+          chosenByType,
+          preAssigned: prev?.preAssigned || false
+        });
+        focusedSubjectCode = subj.code;
+        markDirty();
+        renderAll();
+      }
+
+      function renderTimetable(clashKeys) {
+        const ttBody = document.getElementById('ttBody');
+        const hasSpotlight = Boolean(focusedSubjectCode && selections.has(focusedSubjectCode));
+        ttBody.classList.toggle('has-spotlight', hasSpotlight);
+
+        const dayCols = {};
+        DAYS.forEach(d => {
+          const el = document.querySelector(`.day-col[data-day="${d}"]`);
+          if (el) {
+            el.innerHTML = '';
+            dayCols[d] = el;
+          }
+        });
+
+        const onlineItems = [];
+        const dayEvents = { Mon: [], Tue: [], Wed: [], Thu: [], Fri: [], Sat: [] };
+
+        // 1. Collect solid selected blocks
+        for (const [code, sel] of selections.entries()) {
+          const subj = subjectsMap.get(code);
+          if (!subj) continue;
+          const grp = subj.groups.find(g => g.groupCode === sel.groupCode);
+          if (!grp) continue;
+          const pal = ensureSubjectColor(code);
+
+          const activeComps = getSelectedComponentsForSubject(code, sel);
+          if (activeComps.length === 0) {
+            onlineItems.push({ code, pal, compCode: sel.groupCode, subLabel: '未展開時段' });
+          }
+
+          for (const comp of activeComps) {
+            if (comp.meetings.length === 0) {
+              onlineItems.push({ code, pal, compCode: comp.compCode, subLabel: '線上 / 無固定時段' });
+              continue;
+            }
+            const mergedMeetings = mergeDisplayMeetings(comp.meetings);
+            const isClash = clashKeys.has(code + '|' + comp.compCode);
+            const isFull = grp.vacancies <= 0 || comp.vacancies <= 0 || comp.isCanceled;
+
+            for (const m of mergedMeetings) {
+              if (!dayEvents[m.day]) continue;
+              dayEvents[m.day].push({
+                code,
+                title: subj.title,
+                pal,
+                groupCode: sel.groupCode,
+                compCode: comp.compCode,
+                compType: comp.type,
+                vacancies: comp.vacancies,
+                groupVac: grp.vacancies,
+                startTime: m.startTime,
+                endTime: m.endTime,
+                startMin: m.startMin,
+                endMin: m.endMin,
+                weeksLabel: m.weeksLabel,
+                isGhost: false,
+                isClash,
+                isFull
+              });
+            }
+          }
+        }
+
+        // 2. Collect ghost alternative blocks for the currently focused subject
+        if (hasSpotlight) {
+          const fSubj = subjectsMap.get(focusedSubjectCode);
+          const fSel = selections.get(focusedSubjectCode);
+          const fGrp = fSubj?.groups.find(g => g.groupCode === fSel.groupCode);
+          const fPal = ensureSubjectColor(focusedSubjectCode);
+          if (fSubj && fGrp) {
+            const byType = groupComponentsByType(fGrp);
+            for (const type of Object.keys(byType)) {
+              const list = byType[type];
+              if (list.length <= 1) continue;
+              const chosenCode = fSel.chosenByType?.[type];
+              for (const altComp of list) {
+                if (altComp.compCode === chosenCode) continue;
+                if (altComp.isCanceled && altComp.meetings.length === 0) continue;
+                const altClash = componentClashesWithExisting(altComp, fSubj.code);
+                const altFull = fGrp.vacancies <= 0 || altComp.vacancies <= 0 || altComp.isCanceled;
+                const mergedAlt = mergeDisplayMeetings(altComp.meetings);
+                for (const m of mergedAlt) {
+                  if (!dayEvents[m.day]) continue;
+                  dayEvents[m.day].push({
+                    code: fSubj.code,
+                    title: fSubj.title,
+                    pal: fPal,
+                    groupCode: fSel.groupCode,
+                    compCode: altComp.compCode,
+                    compType: altComp.type,
+                    vacancies: altComp.vacancies,
+                    groupVac: fGrp.vacancies,
+                    startTime: m.startTime,
+                    endTime: m.endTime,
+                    startMin: m.startMin,
+                    endMin: m.endMin,
+                    weeksLabel: m.weeksLabel,
+                    isGhost: true,
+                    isClash: altClash,
+                    isFull: altFull
+                  });
+                }
+              }
+            }
+          }
+        }
+
+        // Render Online / No fixed time bar (Clean HIG card with crisp info button)
+        const onlineBar = document.getElementById('onlineBar');
+        onlineBar.innerHTML = '';
+        if (onlineItems.length > 0) {
+          const lbl = document.createElement('span');
+          lbl.className = 'online-label';
+          lbl.textContent = '無固定星期 / 線上組件';
+          onlineBar.appendChild(lbl);
+
+          for (const item of onlineItems) {
+            const card = document.createElement('div');
+            card.className = 'online-card';
+            card.setAttribute('role', 'button');
+            card.setAttribute('tabindex', '0');
+            card.style.setProperty('--o-solid', item.pal.solid);
+            card.style.setProperty('--o-border', item.pal.border);
+
+            const main = document.createElement('div');
+            main.className = 'online-card-main';
+
+            const codeRow = document.createElement('div');
+            codeRow.className = 'online-card-code';
+            codeRow.textContent = `${item.code} · ${item.compCode}`;
+            main.appendChild(codeRow);
+
+            const subRow = document.createElement('div');
+            subRow.className = 'online-card-sub';
+            subRow.textContent = item.subLabel;
+            main.appendChild(subRow);
+
+            card.appendChild(main);
+
+            const infoBtn = document.createElement('button');
+            infoBtn.type = 'button';
+            infoBtn.className = 'online-info-btn';
+            infoBtn.title = '查看詳情與官方 SDF 大綱';
+            infoBtn.setAttribute('aria-label', '查看詳情與官方 SDF 大綱');
+            infoBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.4"/><path d="M8 7.2V11.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r="0.85" fill="currentColor"/></svg>';
+            infoBtn.onclick = (e) => {
+              e.stopPropagation();
+              focusSubjectAndSyncSidebar(item.code);
+              openDetailModal(item.code);
+            };
+            card.appendChild(infoBtn);
+
+            const toggleOnlineFocus = () => {
+              if (focusedSubjectCode === item.code) {
+                focusedSubjectCode = null;
+                renderAll();
+              } else {
+                focusSubjectAndSyncSidebar(item.code);
+              }
+            };
+            card.onclick = toggleOnlineFocus;
+            card.onkeydown = (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                toggleOnlineFocus();
+              }
+            };
+            onlineBar.appendChild(card);
+          }
+          onlineBar.style.display = 'flex';
+        } else {
+          onlineBar.style.display = 'none';
+        }
+
+        // 3. Layout overlapping intervals side-by-side per day and render blocks
+        for (const day of DAYS) {
+          const evs = dayEvents[day];
+          if (!evs || !evs.length) continue;
+          layoutDayColumns(evs);
+
+          for (const ev of evs) {
+            const topPx = ((ev.startMin - START_HOUR * 60) / 60) * HOUR_HEIGHT;
+            const heightPx = Math.max(26, ((ev.endMin - ev.startMin) / 60) * HOUR_HEIGHT - 2);
+            const widthPct = 100 / ev.colCount;
+            const leftPct = ev.colIndex * widthPct;
+
+            const isFocusedCourse = hasSpotlight && ev.code === focusedSubjectCode;
+            const isDimmed = hasSpotlight && ev.code !== focusedSubjectCode;
+
+            const block = document.createElement('div');
+            block.setAttribute('role', 'button');
+            block.setAttribute('tabindex', '0');
+            block.className = 'tt-block' +
+              (ev.isGhost ? ' is-ghost' : '') +
+              (ev.isFull ? ' is-full' : '') +
+              (ev.isClash ? ' is-clash' : '') +
+              (isFocusedCourse ? ' is-focused-subject' : '') +
+              (isDimmed ? ' is-dimmed' : '');
+
+            applySubjectColorVars(block, ev.pal, 'b');
+
+            block.style.top = `${topPx}px`;
+            block.style.height = `${heightPx}px`;
+            block.style.left = `calc(${leftPct}% + 2px)`;
+            block.style.width = `calc(${widthPct}% - 4px)`;
+
+            const head = document.createElement('div');
+            head.className = 'tt-b-head';
+
+            const codeEl = document.createElement('span');
+            codeEl.className = 'tt-b-code';
+            codeEl.textContent = ev.code;
+            head.appendChild(codeEl);
+
+            const badgesWrap = document.createElement('span');
+            badgesWrap.className = 'tt-b-badges';
+
+            if (ev.isClash) {
+              const t = document.createElement('span');
+              t.className = 'tt-mini-tag tag-clash';
+              t.textContent = '衝突';
+              badgesWrap.appendChild(t);
+            } else if (ev.isFull) {
+              const t = document.createElement('span');
+              t.className = 'tt-mini-tag tag-full';
+              t.textContent = '滿';
+              badgesWrap.appendChild(t);
+            } else if (ev.isGhost) {
+              const t = document.createElement('span');
+              t.className = 'tt-mini-tag tag-pick';
+              t.textContent = '切換';
+              badgesWrap.appendChild(t);
+            }
+
+            // Direct SDF button on solid blocks: clicking the block itself focuses/expands options directly WITHOUT unexpected modal interruption!
+            if (!ev.isGhost) {
+              const infoBtn = document.createElement('button');
+              infoBtn.type = 'button';
+              infoBtn.className = 'tt-info-btn';
+              infoBtn.title = '查看課程詳情與官方 SDF 大綱';
+              infoBtn.textContent = '大綱';
+              infoBtn.onclick = (e) => {
+                e.stopPropagation();
+                focusedSubjectCode = ev.code;
+                renderAll();
+                openDetailModal(ev.code);
+              };
+              badgesWrap.appendChild(infoBtn);
+            }
+
+            head.appendChild(badgesWrap);
+            block.appendChild(head);
+
+            const compLine = document.createElement('div');
+            compLine.className = 'tt-b-comp';
+            compLine.textContent = `${ev.groupCode} · ${ev.compCode} (餘 ${ev.vacancies})`;
+            block.appendChild(compLine);
+
+            if (heightPx >= 46) {
+              const meta = document.createElement('div');
+              meta.className = 'tt-b-meta';
+              meta.textContent = `${ev.startTime}–${ev.endTime} · ${ev.weeksLabel}`;
+              block.appendChild(meta);
+            }
+
+            const onActivateBlock = (e) => {
+              e.stopPropagation();
+              if (ev.isGhost) {
+                const sel = selections.get(ev.code);
+                if (sel) {
+                  sel.chosenByType[ev.compType] = ev.compCode;
+                  focusedSubjectCode = ev.code;
+                  markDirty();
+                  renderAll();
+                }
+              } else {
+                // Direct Manipulation (NUSMods / Apple Calendar style):
+                // Click a solid block to immediately reveal its ghost TUT/LAB slots & sync left sidebar; click again to unfocus!
+                if (focusedSubjectCode === ev.code) {
+                  focusedSubjectCode = null;
+                  renderAll();
+                } else {
+                  focusSubjectAndSyncSidebar(ev.code);
+                }
+              }
+            };
+
+            block.onclick = onActivateBlock;
+            block.onkeydown = (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onActivateBlock(e);
+              }
+            };
+
+            dayCols[day].appendChild(block);
+          }
+        }
+      }
+
+      function mergeDisplayMeetings(meetings) {
+        const map = new Map();
+        for (const m of meetings) {
+          const key = `${m.day}|${m.startTime}|${m.endTime}`;
+          if (!map.has(key)) {
+            map.set(key, { ...m, ranges: [`W${m.startWk}${m.endWk !== m.startWk ? '-' + m.endWk : ''}`] });
+          } else {
+            const wStr = `W${m.startWk}${m.endWk !== m.startWk ? '-' + m.endWk : ''}`;
+            if (!map.get(key).ranges.includes(wStr)) map.get(key).ranges.push(wStr);
+          }
+        }
+        return Array.from(map.values()).map(item => ({
+          ...item,
+          weeksLabel: item.ranges.join(',')
+        }));
+      }
+
+      function layoutDayColumns(events) {
+        events.sort((a, b) => a.startMin - b.startMin || (b.endMin - b.startMin) - (a.endMin - a.startMin));
+        let cluster = [];
+        let clusterEnd = -1;
+
+        const flushCluster = (items) => {
+          const cols = [];
+          for (const ev of items) {
+            let placed = false;
+            for (let c = 0; c < cols.length; c++) {
+              if (cols[c] <= ev.startMin) {
+                cols[c] = ev.endMin;
+                ev.colIndex = c;
+                placed = true;
+                break;
+              }
+            }
+            if (!placed) {
+              ev.colIndex = cols.length;
+              cols.push(ev.endMin);
+            }
+          }
+          for (const ev of items) {
+            ev.colCount = cols.length;
+          }
+        };
+
+        for (const ev of events) {
+          if (cluster.length > 0 && ev.startMin >= clusterEnd) {
+            flushCluster(cluster);
+            cluster = [];
+            clusterEnd = -1;
+          }
+          cluster.push(ev);
+          clusterEnd = Math.max(clusterEnd, ev.endMin);
+        }
+        if (cluster.length > 0) flushCluster(cluster);
+      }
+
+      // Subject Details & SDF Modal (Redesigned Apple HIG Grouped Sheet Inspector)
+      const CATEGORY_DISPLAY = {
+        'Compulsory': '必修 Compulsory',
+        'Elective': '選修 Elective',
+        'CarM': 'CAR M',
+        'CarEnglish': 'CAR English',
+        'ServiceLearning': 'Service Learning'
+      };
+
+      function openDetailModal(code) {
+        const subj = subjectsMap.get(code);
+        if (!subj) return;
+        const sel = selections.get(code);
+        const grp = subj.groups.find(g => g.groupCode === sel?.groupCode) || subj.groups[0];
+        const pal = getPaletteForSubject(code);
+
+        const colorBar = document.getElementById('detailColorBar');
+        if (colorBar) colorBar.style.background = pal.solid;
+
+        document.getElementById('detailModalTitle').textContent = `${subj.code} · ${subj.title}`;
+
+        const subWrap = document.getElementById('detailModalSub');
+        subWrap.innerHTML = '';
+
+        const catChip = document.createElement('span');
+        catChip.className = 'meta-chip';
+        catChip.textContent = CATEGORY_DISPLAY[subj.category] || subj.category;
+        subWrap.appendChild(catChip);
+
+        if (grp) {
+          const grpChip = document.createElement('span');
+          grpChip.className = 'meta-chip';
+          grpChip.innerHTML = `班別 <strong>Group ${grp.groupCode}</strong>`;
+          subWrap.appendChild(grpChip);
+
+          const vacChip = document.createElement('span');
+          vacChip.className = 'meta-chip';
+          if (grp.vacancies <= 0) {
+            vacChip.style.background = 'var(--danger-soft)';
+            vacChip.style.color = 'var(--danger-ink)';
+            vacChip.style.borderColor = 'rgba(255,59,48,0.2)';
+            vacChip.textContent = '組別餘額 0 (已滿)';
+          } else {
+            vacChip.innerHTML = `組別餘額 <strong>${grp.vacancies}</strong>`;
+          }
+          subWrap.appendChild(vacChip);
+        }
+
+        const body = document.getElementById('detailModalBody');
+        body.innerHTML = '';
+
+        // Section 1: Grouped SDF Resource Card
+        const sdfSec = document.createElement('div');
+        sdfSec.className = 'detail-section';
+        const sdfLbl = document.createElement('div');
+        sdfLbl.className = 'detail-section-label';
+        sdfLbl.textContent = '官方課程大綱 (Subject Description Form)';
+        sdfSec.appendChild(sdfLbl);
+
+        const sdfBox = document.createElement('div');
+        sdfBox.className = 'sdf-box';
+
+        const sdfHead = document.createElement('div');
+        sdfHead.className = 'sdf-box-header';
+
+        const sdfTextWrap = document.createElement('div');
+        sdfTextWrap.style.flex = '1';
+        sdfTextWrap.style.minWidth = '200px';
+        sdfTextWrap.innerHTML = `<div class="sdf-box-title">免登入查閱最新課程大綱與評分標準</div>
+          <div class="sdf-box-desc">點擊右側複製科目代碼後，開啟 PolyU 公開查詢頁貼上即可查閱完整 SDF PDF。</div>`;
+        sdfHead.appendChild(sdfTextWrap);
+
+        const copyCodeBtn = document.createElement('button');
+        copyCodeBtn.type = 'button';
+        copyCodeBtn.className = 'code-copy-badge';
+        copyCodeBtn.title = '點擊複製科目代碼';
+        copyCodeBtn.innerHTML = `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.8" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 5.5V3.8C10.5 3.08 9.92 2.5 9.2 2.5H3.8C3.08 2.5 2.5 3.08 2.5 3.8V9.2C2.5 9.92 3.08 10.5 3.8 10.5H5.5" stroke="currentColor" stroke-width="1.4"/></svg><span>${subj.code} · 複製</span>`;
+        copyCodeBtn.onclick = () => {
+          if (navigator.clipboard) {
+            navigator.clipboard.writeText(subj.code).then(() => {
+              copyCodeBtn.querySelector('span').textContent = `${subj.code} · 已複製 ✓`;
+              setTimeout(() => {
+                const sp = copyCodeBtn.querySelector('span');
+                if (sp) sp.textContent = `${subj.code} · 複製`;
+              }, 1600);
+            }).catch(() => {});
+          }
+        };
+        sdfHead.appendChild(copyCodeBtn);
+        sdfBox.appendChild(sdfHead);
+
+        const linksRow = document.createElement('div');
+        linksRow.className = 'sdf-links';
+
+        const epubLink = document.createElement('a');
+        epubLink.href = EPUB_SEARCH_URL;
+        epubLink.target = '_blank';
+        epubLink.rel = 'noopener';
+        epubLink.className = 'btn btn-primary btn-sm';
+        epubLink.textContent = '開啟 PolyU 公開 Subject Search ↗';
+        linksRow.appendChild(epubLink);
+
+        if (DIRECT_SDF_URLS[subj.code]) {
+          const directLink = document.createElement('a');
+          directLink.href = DIRECT_SDF_URLS[subj.code];
+          directLink.target = '_blank';
+          directLink.rel = 'noopener';
+          directLink.className = 'btn btn-secondary btn-sm';
+          directLink.textContent = '直接開啟此科官方 PDF ↗';
+          linksRow.appendChild(directLink);
+        }
+
+        const deptInfo = getDeptLinkForSubject(subj);
+        if (deptInfo) {
+          const dLink = document.createElement('a');
+          dLink.href = deptInfo.url;
+          dLink.target = '_blank';
+          dLink.rel = 'noopener';
+          dLink.className = 'btn btn-secondary btn-sm';
+          dLink.textContent = `${deptInfo.label} ↗`;
+          linksRow.appendChild(dLink);
+        }
+
+        sdfBox.appendChild(linksRow);
+        sdfSec.appendChild(sdfBox);
+        body.appendChild(sdfSec);
+
+        // Section 2: Grouped Component Schedule Table Card
+        if (grp && grp.components.length > 0) {
+          const tblSec = document.createElement('div');
+          tblSec.className = 'detail-section';
+          const tblLbl = document.createElement('div');
+          tblLbl.className = 'detail-section-label';
+          tblLbl.textContent = `Group ${grp.groupCode} 子時段與教師明細`;
+          tblSec.appendChild(tblLbl);
+
+          const tblWrap = document.createElement('div');
+          tblWrap.className = 'comp-table-card';
+          const tbl = document.createElement('table');
+          tbl.className = 'comp-table';
+          tbl.innerHTML = `<thead>
+            <tr>
+              <th>狀態</th>
+              <th>子時段</th>
+              <th>星期與時間</th>
+              <th>教學週</th>
+              <th>授課教師</th>
+              <th class="num">空位</th>
+            </tr>
+          </thead>`;
+          const tbody = document.createElement('tbody');
+          for (const c of grp.components) {
+            const isChosen = sel && sel.chosenByType?.[c.type] === c.compCode;
+            const tr = document.createElement('tr');
+            if (isChosen) {
+              tr.className = 'is-chosen-row';
+              tr.style.setProperty('--row-tint', pal.bg);
+            }
+            const merged = mergeDisplayMeetings(c.meetings);
+            const timeStr = merged.length
+              ? merged.map(m => `${m.day} ${m.startTime}–${m.endTime}`).join('；')
+              : '線上 / 無固定時段';
+            const wkStr = merged.length ? merged.map(m => m.weeksLabel).join(', ') : 'W1-13';
+
+            const statusTd = document.createElement('td');
+            if (isChosen) {
+              const b = document.createElement('span');
+              b.className = 'badge';
+              b.style.background = pal.solid;
+              b.style.color = '#fff';
+              b.textContent = '目前選用';
+              statusTd.appendChild(b);
+            } else if (sel) {
+              const switchBtn = document.createElement('button');
+              switchBtn.type = 'button';
+              switchBtn.className = 'btn btn-secondary btn-sm';
+              switchBtn.textContent = '改選此節';
+              switchBtn.onclick = () => {
+                sel.chosenByType[c.type] = c.compCode;
+                focusedSubjectCode = code;
+                markDirty();
+                renderAll();
+                openDetailModal(code);
+              };
+              statusTd.appendChild(switchBtn);
+            }
+
+            const compTd = document.createElement('td');
+            compTd.innerHTML = `<strong>${c.compCode}</strong>`;
+            const tTd = document.createElement('td');
+            tTd.textContent = timeStr;
+            const wTd = document.createElement('td');
+            wTd.textContent = wkStr;
+            const sTd = document.createElement('td');
+            sTd.textContent = c.staff || '—';
+            const vTd = document.createElement('td');
+            vTd.className = 'num';
+            vTd.innerHTML = (c.vacancies <= 0 || c.isCanceled)
+              ? `<span class="badge badge-full">0</span>`
+              : `<strong>${c.vacancies}</strong>`;
+
+            tr.appendChild(statusTd);
+            tr.appendChild(compTd);
+            tr.appendChild(tTd);
+            tr.appendChild(wTd);
+            tr.appendChild(sTd);
+            tr.appendChild(vTd);
+            tbody.appendChild(tr);
+          }
+          tbl.appendChild(tbody);
+          tblWrap.appendChild(tbl);
+          tblSec.appendChild(tblWrap);
+          body.appendChild(tblSec);
+        }
+
+        // Apple HIG Footer: Destructive action separated on the left, Primary Dismiss on the right
+        const foot = document.getElementById('detailModalFoot');
+        foot.innerHTML = '';
+        if (sel) {
+          foot.classList.add('split-foot');
+          const rmBtn = document.createElement('button');
+          rmBtn.type = 'button';
+          rmBtn.className = 'btn btn-danger-outline';
+          rmBtn.textContent = '移出時間表';
+          rmBtn.onclick = () => {
+            selections.delete(code);
+            if (focusedSubjectCode === code) focusedSubjectCode = null;
+            markDirty();
+            closeDetailModal();
+            renderAll();
+          };
+          foot.appendChild(rmBtn);
+        } else {
+          foot.classList.remove('split-foot');
+        }
+        const okBtn = document.createElement('button');
+        okBtn.type = 'button';
+        okBtn.className = 'btn btn-primary';
+        okBtn.textContent = '完成';
+        okBtn.onclick = closeDetailModal;
+        foot.appendChild(okBtn);
+
+        document.getElementById('detailModal').classList.add('open');
+      }
+
+      function getDeptLinkForSubject(subj) {
+        if (subj.category === 'ServiceLearning') return DEPT_LINKS.SL;
+        if (subj.code.startsWith('COMP')) return DEPT_LINKS.COMP;
+        if (subj.code.startsWith('CHC')) return DEPT_LINKS.CHC;
+        if (subj.code.startsWith('CBS')) return DEPT_LINKS.CBS;
+        return DEPT_LINKS.GUR;
+      }
+
+      function closeDetailModal() {
+        document.getElementById('detailModal').classList.remove('open');
+      }
+
+      function openImportModal() {
+        const msg = document.getElementById('parseMsg');
+        msg.className = 'parse-msg';
+        msg.textContent = '';
+        document.getElementById('importModal').classList.add('open');
+        document.getElementById('importTextarea').focus();
+      }
+      function closeImportModal() {
+        document.getElementById('importModal').classList.remove('open');
+      }
+
+      function handleConfirmImport() {
+        const raw = document.getElementById('importTextarea').value;
+        const msg = document.getElementById('parseMsg');
+        if (!raw.trim()) {
+          msg.className = 'parse-msg show err';
+          msg.textContent = '請先在文字框內貼上課程資料文字。';
+          return;
+        }
+        const { nextMap, importedGroups, filteredRaces } = parseCourseText(raw, true);
+        if (importedGroups === 0) {
+          msg.className = 'parse-msg show err';
+          msg.textContent = '未能識別出任何【代碼 | 課名 | Group: ...】格式的紀錄，請確認貼上的內容是否完整。';
+          return;
+        }
+
+        subjectsMap = nextMap;
+        // Switch active tab automatically to a category that has courses if current is empty
+        const hasInCurrent = Array.from(subjectsMap.values()).some(s => s.category === activeCategory);
+        if (!hasInCurrent) {
+          const firstSubj = Array.from(subjectsMap.values())[0];
+          if (firstSubj) activeCategory = firstSubj.category;
+        }
+
+        markDirty();
+        renderAll();
+        msg.className = 'parse-msg show ok';
+        msg.textContent = `成功匯入 ${importedGroups} 組課程班別資料` +
+          (filteredRaces > 0 ? `（已自動幫你過濾 ${filteredRaces} 條切換選單產生的殘留錯位假紀錄）` : '') + '！請記得點擊右側「保存數據」儲存。';
+
+        setTimeout(() => {
+          closeImportModal();
+        }, 900);
+      }
+
+      // Clicking empty area of timetable clears spotlight smoothly
+      document.getElementById('ttBody').addEventListener('click', (e) => {
+        if (e.target.classList.contains('day-col') && focusedSubjectCode) {
+          focusedSubjectCode = null;
+          colorPickerOpenFor = null;
+          renderAll();
+        }
+      });
+
+      // Escape key closes modals or exits focus cleanly
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (document.getElementById('detailModal').classList.contains('open')) {
+            closeDetailModal();
+          } else if (document.getElementById('importModal').classList.contains('open')) {
+            closeImportModal();
+          } else if (focusedSubjectCode) {
+            focusedSubjectCode = null;
+            colorPickerOpenFor = null;
+            renderAll();
+          }
+        }
+      });
+
+      document.getElementById('catTabs').addEventListener('click', (e) => {
+        const btn = e.target.closest('.cat-tab');
+        if (!btn) return;
+        activeCategory = btn.getAttribute('data-cat');
+        colorPickerOpenFor = null;
+        renderAll();
+      });
+
+      document.getElementById('btnOpenImport').addEventListener('click', openImportModal);
+      document.getElementById('btnSaveData').addEventListener('click', handleSaveAllData);
+      document.getElementById('btnCloseImport').addEventListener('click', closeImportModal);
+      document.getElementById('btnCancelImport').addEventListener('click', closeImportModal);
+      document.getElementById('btnConfirmImport').addEventListener('click', handleConfirmImport);
+      document.getElementById('btnCloseDetail').addEventListener('click', closeDetailModal);
+
+      document.getElementById('importModal').addEventListener('click', (e) => {
+        if (e.target.id === 'importModal') closeImportModal();
+      });
+      document.getElementById('detailModal').addEventListener('click', (e) => {
+        if (e.target.id === 'detailModal') closeDetailModal();
+      });
+
+      // Bootstrapping: starts completely empty unless user explicitly saved data via "保存數據"
+      renderTimeAxis();
+      loadSavedColors();
+      loadSavedDataIfAny();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
